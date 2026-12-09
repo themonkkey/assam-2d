@@ -33,40 +33,68 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 #hint3d { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1000; font-size: 11.5px; color: var(--i76); background: var(--panel); border: 1px solid var(--line); padding: 6px 10px; opacity: 0; transition: opacity .6s ease; pointer-events: none; white-space: nowrap; }
 body.m3d #hint3d { opacity: 1; }
 .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); z-index: 1000; }
-#info { top: 16px; left: 16px; width: 300px; padding: 16px 16px 14px; }
-#info h1 { font: 400 14px/1.35 var(--disp); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 4px; }
-#info h1::before { content: ""; display: block; width: 28px; height: 1px; background: var(--brass); margin: 2px 0 12px; }
-.tag { font: 400 9px var(--disp); letter-spacing: .2em; color: var(--brass); border: 1px solid rgba(201, 167, 108, .5); padding: 2px 5px; margin-left: 8px; vertical-align: 2px; }
-#status { font-size: 12.5px; color: var(--i76); margin: 2px 0 12px; line-height: 1.45; }
-.lab { font: 400 9px/1.6 var(--disp); letter-spacing: .22em; text-transform: uppercase; color: var(--i46); margin: 12px 0 6px; }
+#info { top: 16px; left: 16px; width: 316px; padding: 20px 20px 16px; }
+.kick { display: flex; align-items: center; justify-content: space-between; font: 400 9.5px/1 var(--disp); letter-spacing: .26em; text-transform: uppercase; color: var(--i46); }
+.kick::before { content: ""; width: 22px; height: 1px; background: var(--brass); margin-right: 10px; }
+.kick span:first-of-type { flex: 1; }
+.tag { font: 400 8px var(--disp); letter-spacing: .22em; color: var(--brass); border: 1px solid rgba(201, 167, 108, .45); padding: 3px 5px 2px; }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; margin: 18px 0 6px; }
+#dayLab { font: 300 34px/1 var(--text); letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#dayLab small { font-size: 15px; color: var(--i46); letter-spacing: 0; margin-left: 6px; }
+#play { width: 38px; height: 38px; flex: none; background: transparent; border: 1px solid var(--line); color: var(--ink); cursor: pointer; font-size: 11px; transition: border-color .2s, color .2s; }
+#play:hover, #play.on { border-color: var(--brass); color: var(--brass); }
+#status { font-size: 12px; color: var(--i46); line-height: 1.45; margin: 0 0 10px; }
+#status b { color: var(--ink); font-weight: 500; }
+#cov { display: grid; grid-template-columns: repeat(35, 1fr); gap: 2px; height: 8px; margin-bottom: 18px; }
+#cov i { border: 1px solid var(--i14); }
+#cov i.f { background: var(--brass); border-color: var(--brass); }
+#cov i.o { border-color: rgba(201, 167, 108, .55); }
+#tl { position: relative; cursor: pointer; touch-action: none; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+#tlS { display: block; width: 100%; height: 46px; }
+#tlM { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; font: 400 8.5px var(--disp); letter-spacing: .18em; color: var(--i46); }
+#tlM span { position: absolute; top: 0; text-transform: uppercase; }
+.sec { padding: 14px 0 2px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.lab { font: 400 8.5px/1.6 var(--disp); letter-spacing: .24em; text-transform: uppercase; color: var(--i46); margin: 0 0 10px; }
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
+.tabs button { background: none; border: 0; padding: 0 0 8px; margin-bottom: -1px; color: var(--i46); font: 500 12.5px var(--text); cursor: pointer; border-bottom: 1px solid transparent; transition: color .2s, border-color .2s; }
+.tabs button:hover { color: var(--ink); }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--brass); }
+.sws { display: flex; gap: 20px; margin-top: 12px; }
+label.sw { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--i76); cursor: pointer; user-select: none; }
+label.sw input { display: none; }
+label.sw i { position: relative; width: 24px; height: 12px; border: 1px solid var(--i26); transition: border-color .2s; }
+label.sw i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 6px; height: 6px; background: var(--i46); transition: transform .2s, background .2s; }
+label.sw input:checked + i { border-color: var(--brass); }
+label.sw input:checked + i::after { transform: translateX(12px); background: var(--brass); }
+.ramp { display: flex; height: 8px; }
+.ramp i { flex: 1; }
+.rampl { position: relative; height: 14px; margin-top: 5px; font-size: 10.5px; color: var(--i46); font-variant-numeric: tabular-nums; }
+.rampl span { position: absolute; transform: translateX(-50%); }
+.rampl span:first-child { transform: none; } .rampl span:last-child { transform: translateX(-100%); }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 12px; font-size: 11.5px; color: var(--i76); }
+.chips div { display: flex; align-items: center; gap: 8px; }
+.chips.one { grid-template-columns: 1fr; }
+.chips .sw0 { width: 9px; height: 9px; flex: none; }
+.sub { font-size: 10.5px; color: var(--i46); margin: 12px 0 0; }
+.note { font-size: 11px; color: var(--i46); line-height: 1.5; margin-top: 6px; }
+a.go { display: inline-block; margin-top: 10px; color: var(--brass); font-size: 12px; text-decoration: none; border-bottom: 1px solid rgba(201, 167, 108, .4); }
+a.go:hover { color: var(--ink); border-color: var(--ink); }
+details.src { margin-top: 12px; }
+details.src summary { list-style: none; cursor: pointer; font: 400 8.5px/1.6 var(--disp); letter-spacing: .24em; text-transform: uppercase; color: var(--i46); }
+details.src summary::-webkit-details-marker { display: none; }
+details.src summary::after { content: " +"; color: var(--brass); }
+details.src[open] summary::after { content: " \2013"; }
+details.src p { font-size: 11px; color: var(--i46); line-height: 1.55; margin: 8px 0 0; }
+#tip { position: fixed; z-index: 1001; pointer-events: none; background: var(--panel); border: 1px solid var(--line); padding: 6px 9px; font-size: 12px; color: var(--i76); display: none; white-space: nowrap; }
+#tip b { color: var(--ink); font-weight: 500; }
+#pick { display: none; }
+#pick b { font: 400 11px var(--disp); letter-spacing: .14em; text-transform: uppercase; }
+.dname { color: var(--ink); font: 400 10px var(--disp); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 3px #000, 0 0 8px rgba(0, 0, 0, .8); white-space: nowrap; pointer-events: none; }
 .seg { display: flex; }
 .seg button { flex: 1; background: transparent; color: var(--i76); border: 1px solid var(--line); border-radius: 0; padding: 8px 6px; font: 500 10.5px var(--text); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
 .seg button + button { margin-left: -1px; }
 .seg button.on { color: var(--brass); border-color: var(--brass); background: var(--brass-d); position: relative; z-index: 1; }
 .seg button:hover { color: var(--ink); }
-label.tog { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--i76); cursor: pointer; margin-top: 10px; }
-label.tog input { appearance: none; width: 13px; height: 13px; border: 1px solid var(--i26); margin: 0; display: grid; place-items: center; }
-label.tog input:checked { border-color: var(--brass); background: var(--brass-d); }
-label.tog input:checked::after { content: ""; width: 7px; height: 7px; background: var(--brass); }
-#day { display: flex; align-items: center; gap: 10px; }
-#play { width: 34px; height: 30px; flex: none; background: transparent; border: 1px solid var(--line); color: var(--ink); cursor: pointer; font-size: 11px; }
-#play:hover { border-color: var(--brass); color: var(--brass); }
-#dayLab { font: 400 13px var(--disp); letter-spacing: .06em; white-space: nowrap; }
-input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: linear-gradient(to right, var(--brass) var(--p, 0%), var(--i14) var(--p, 0%)); margin: 12px 0 4px; }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; background: var(--bg); border: 1px solid var(--brass); }
-input[type=range]::-moz-range-thumb { width: 11px; height: 11px; background: var(--bg); border: 1px solid var(--brass); border-radius: 0; }
-.ticks { position: relative; height: 6px; }
-.ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--i26); }
-#legend div { font-size: 12px; color: var(--i76); line-height: 1.75; }
-.sw { display: inline-block; width: 10px; height: 10px; margin-right: 9px; vertical-align: -1px; }
-.note { font-size: 11px; color: var(--i46); line-height: 1.45; margin-top: 8px; }
-a.go { display: inline-block; margin-top: 12px; color: var(--brass); font-size: 12px; text-decoration: none; border-bottom: 1px solid rgba(201, 167, 108, .4); }
-a.go:hover { color: var(--ink); border-color: var(--ink); }
-#tip { position: fixed; z-index: 1001; pointer-events: none; background: var(--panel); border: 1px solid var(--line); padding: 6px 9px; font-size: 12px; color: var(--i76); display: none; white-space: nowrap; }
-#tip b { color: var(--ink); font-weight: 500; }
-#pick { display: none; }
-#pick b { font: 400 12px var(--disp); letter-spacing: .08em; text-transform: uppercase; }
-.dname { color: var(--ink); font: 400 10px var(--disp); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 3px #000, 0 0 8px rgba(0, 0, 0, .8); white-space: nowrap; pointer-events: none; }
 #dim { top: 16px; right: 16px; display: flex; border: 0; background: none; }
 #dim button { width: 52px; background: var(--panel); }
 #dim button.on { cursor: default; }
@@ -80,7 +108,7 @@ a.go:hover { color: var(--ink); border-color: var(--ink); }
 #cb { position: absolute; top: 12px; right: 12px; background: none; border: 0; color: var(--i46); cursor: pointer; font-size: 12px; display: none; }
 @media (max-width: 720px) {
   #info { top: auto; bottom: 0; left: 0; right: 0; width: auto; border-left: 0; border-right: 0; border-bottom: 0; max-height: 62vh; overflow-y: auto; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
-  #info h1::before { display: none; }
+  #dayLab { font-size: 26px; } .hero { margin-top: 12px; }
   #cb { display: block; }
   #info.folded .more { display: none; }
   #hint3d { bottom: auto; top: 54px; }
@@ -92,20 +120,21 @@ a.go:hover { color: var(--ink); border-color: var(--ink); }
 <div id="map"></div>
 <div id="info" class="panel">
   <button id="cb" title="Show / hide controls">&#9662;</button>
-  <h1>Assam flood map<span class="tag">MODEL</span></h1>
+  <div class="kick"><span>Assam flood map</span><span class="tag">MODEL</span></div>
+  <div class="hero"><span id="dayLab">&nbsp;</span><button id="play" title="Play the monsoon (space)" aria-label="Play">&#9654;</button></div>
   <div id="status">Loading</div>
+  <div id="cov" title="Districts with a radar pass in the last 12 days: solid = seen that day, outlined = older pass"></div>
   <div class="more">
-  <div class="lab">Ground</div>
-  <div class="seg" id="base"><button data-v="sat" class="on">Satellite photo</button><button data-v="lc">Crops &amp; land cover</button></div>
-  <label class="tog"><input type="checkbox" id="tFlood" checked> Flood depth (radar)</label>
-  <label class="tog"><input type="checkbox" id="tLines" checked> District lines and names</label>
-  <div class="lab">Day</div>
-  <div id="day"><button id="play" title="Play the monsoon">&#9654;</button><span id="dayLab"></span></div>
-  <input id="dayR" type="range" min="0" max="0" step="1" value="0"><div class="ticks" id="ticks"></div>
-  <div class="lab">Key</div>
-  <div id="legend"></div>
-  <div id="pick"><div class="lab">Selected</div><b id="pickN"></b><div class="note" id="pickS"></div><a class="go" id="pickGo" href="#">Open this place in the district twin (buildings, 4D) &rarr;</a></div>
-  <div class="note">Flood: Sentinel-1 radar water and FwDET depth on FABDEM 30 m; each spot shows the newest pass that saw it, up to 12 days old. Ground: Sentinel-2 (clearest dry-season scenes). Land cover: ESA WorldCover 2021, or our Sentinel-2 crop model where it exists. Zoom in for 30 m detail. 3D: FABDEM terrain at true height (no vertical exaggeration).</div>
+  <div id="tl" title="Each bar is a radar day; height = districts the radar saw. Drag or click to move."><svg id="tlS" viewBox="0 0 300 46" preserveAspectRatio="none"></svg><div id="tlM"></div></div>
+  <input id="dayR" type="range" min="0" max="0" step="1" value="0" hidden><div id="ticks" hidden></div>
+  <div class="sec">
+    <div class="lab">Ground</div>
+    <div class="tabs" id="base"><button data-v="sat" class="on">Satellite</button><button data-v="lc">Crops &amp; land cover</button></div>
+    <div class="sws"><label class="sw"><input type="checkbox" id="tFlood" checked><i></i>Flood depth</label><label class="sw"><input type="checkbox" id="tLines" checked><i></i>Districts</label></div>
+  </div>
+  <div class="sec"><div class="lab">Key</div><div id="legend"></div></div>
+  <div id="pick" class="sec"><div class="lab">Selected</div><b id="pickN"></b><div class="note" id="pickS"></div><a class="go" id="pickGo" href="#">Open in the district twin &rarr;</a></div>
+  <details class="src"><summary>Method &amp; sources</summary><p>Flood: Sentinel-1 radar water and FwDET depth on FABDEM 30 m; each spot shows the newest pass that saw it, up to 12 days old. Ground: Sentinel-2 (clearest dry-season scenes). Land cover: ESA WorldCover 2021, or our Sentinel-2 crop model where it exists. Zoom in for 30 m detail. 3D: FABDEM terrain at true height (no vertical exaggeration).</p></details>
   </div>
 </div>
 <div id="dim" class="panel seg"><button data-v="2d" class="on" title="Flat top view">2D</button><button data-v="3d" title="Tilt the whole map onto the terrain, true heights">3D</button></div>
@@ -165,18 +194,33 @@ let base = "sat", dayI = DATES.length - 1;
 const FL = new Map(), floodUrl = d => abs(`data/flood/${d}.png`);
 function setDay(i) {
   dayI = Math.max(0, Math.min(DATES.length - 1, i)); const d = DATES[dayI]; $("dayR").value = dayI; $("dayR").style.setProperty("--p", `${dayI / Math.max(1, DATES.length - 1) * 100}%`);
-  $("dayLab").textContent = nice(d);
+  { const [y, mo, dd] = d.split("-"); $("dayLab").innerHTML = `${+dd} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[mo - 1]}<small>${y}</small>`; }
+  tlCursor();
   if ($("tFlood").checked) { const u = floodUrl(d), im = FL.get(u) || new Image(); FL.set(u, im);   // swap only once the next day's image is in, so play never blinks
     const go = () => { if (DATES[dayI] === d) map.getSource("flood").updateImage({ url: u }); }; if (im.complete && im.src) go(); else { im.onload = go; im.src = u; } }
   const seen = IX.seen[d] || {}, n = Object.keys(seen).length, fresh = Object.values(seen).filter(v => v === 0).length;
-  $("status").textContent = `${nice(d)} · radar water in ${n} of 35 districts` + (fresh < n ? ` (${fresh} seen that day, the rest up to 12 days old)` : "");
+  $("status").innerHTML = `<b>${n} of 35</b> districts seen by radar in the last 12 days` + (n ? ` · <b>${fresh}</b> that day` : "");
+  $("cov").innerHTML = Object.keys(D_).sort((a, b) => (seen[a] ?? 99) - (seen[b] ?? 99)).map(k => `<i class="${seen[k] === 0 ? "f" : seen[k] != null ? "o" : ""}" title="${D_[k].name}${seen[k] == null ? ": no pass" : seen[k] === 0 ? ": seen that day" : `: pass ${seen[k]} d old`}"></i>`).join("");
   for (const u of [DATES[dayI + 1], DATES[dayI + 2]]) if (u && !FL.has(floodUrl(u))) { const im = new Image(); im.src = floodUrl(u); FL.set(floodUrl(u), im); }
   detailRefresh();
 }
 $("dayR").max = DATES.length - 1; $("dayR").oninput = e => { stopPlay(); setDay(+e.target.value); };
 $("ticks").innerHTML = DATES.map((d, i) => d.endsWith("-01") ? `<i style="left:${i / (DATES.length - 1) * 100}%" title="${nice(d)}"></i>` : "").join("");
-let playT = null; const stopPlay = () => { clearInterval(playT); playT = null; $("play").innerHTML = "&#9654;"; };
-$("play").onclick = () => { if (playT) return stopPlay(); if (dayI >= DATES.length - 1) setDay(0); $("play").innerHTML = "&#10074;&#10074;"; playT = setInterval(() => dayI >= DATES.length - 1 ? stopPlay() : setDay(dayI + 1), 900); };
+let playT = null; const stopPlay = () => { clearInterval(playT); playT = null; $("play").innerHTML = "&#9654;"; $("play").classList.remove("on"); };
+$("play").onclick = () => { if (playT) return stopPlay(); if (dayI >= DATES.length - 1) setDay(0); $("play").innerHTML = "&#10074;&#10074;"; $("play").classList.add("on"); playT = setInterval(() => dayI >= DATES.length - 1 ? stopPlay() : setDay(dayI + 1), 900); };
+addEventListener("keydown", e => { if (e.code === "Space" && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); $("play").click(); } });
+// timeline: one bar per radar day at its real date; height = districts the radar saw (fresh solid, older faint); brass hairline = shown day
+const t0 = Date.parse(DATES[0]), t1 = Date.parse(DATES[DATES.length - 1]), TX = d => 4 + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * 292;
+$("tlS").innerHTML = DATES.map(d => { const sn = IX.seen[d] || {}, n = Object.keys(sn).length, f = Object.values(sn).filter(v => v === 0).length, x = TX(d).toFixed(1);
+  return `<rect x="${x - .9}" y="${44 - n / 35 * 40}" width="1.8" height="${n / 35 * 40}" fill="rgba(237,234,228,.22)"/><rect x="${x - .9}" y="${44 - f / 35 * 40}" width="1.8" height="${f / 35 * 40}" fill="rgba(237,234,228,.7)"/>`; }).join("")
+  + `<line x1="0" x2="300" y1="44.5" y2="44.5" stroke="rgba(237,234,228,.16)"/><line id="tlC" y1="0" y2="46" stroke="#c9a76c" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
+{ const a = new Date(t0), out = []; for (let m = new Date(a.getFullYear(), a.getMonth() + 1, 1); m.getTime() <= t1; m.setMonth(m.getMonth() + 1)) out.push(`<span style="left:${TX(m.toISOString().slice(0, 10)) / 3}%">${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m.getMonth()]}</span>`);
+  $("tlM").innerHTML = out.join(""); }
+function tlCursor() { const x = TX(DATES[dayI]); $("tlC").setAttribute("x1", x); $("tlC").setAttribute("x2", x); }
+{ let drag = false; const seek = e => { const r = $("tlS").getBoundingClientRect(), t = t0 + ((e.clientX - r.left) / r.width * 300 - 4) / 292 * (t1 - t0);
+    let bi = 0; DATES.forEach((d, i) => { if (Math.abs(Date.parse(d) - t) < Math.abs(Date.parse(DATES[bi]) - t)) bi = i; }); if (bi !== dayI) setDay(bi); };
+  $("tl").addEventListener("pointerdown", e => { drag = true; stopPlay(); $("tl").setPointerCapture(e.pointerId); seek(e); });
+  $("tl").addEventListener("pointermove", e => drag && seek(e)); $("tl").addEventListener("pointerup", () => drag = false); }
 const vis = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
 $("tFlood").onchange = e => { vis("flood", e.target.checked); if (e.target.checked) setDay(dayI); else detailRefresh(); legend(); };
 document.querySelectorAll("#base button").forEach(b => b.onclick = () => { base = b.dataset.v; document.querySelectorAll("#base button").forEach(x => x.classList.toggle("on", x === b));
@@ -187,9 +231,11 @@ const DB = [["< 0.5 m", "#9ed9f2"], ["0.5 - 1 m", "#59a8e0"], ["1 - 2 m", "#296b
 const WC = [["#e5c35c", "Cropland"], ["#22622a", "Trees"], ["#a3b87a", "Shrubs"], ["#c9d38a", "Grass"], ["#5aa7a0", "Wetland"], ["#3f7fc0", "Water"], ["#c2786a", "Built-up"], ["#9a8f7a", "Bare / sand"]];
 const MC = [["#9ccc3c", "Paddy (kharif, model)"], ["#e5c35c", "Other crop"]];
 function legend() {
-  const sw = (c, t) => `<div><span class="sw" style="background:${c}"></span>${t}</div>`;
-  $("legend").innerHTML = ($("tFlood").checked ? DB.map(([t, c]) => sw(c, "Flood " + t)).join("") + sw("rgba(70,110,150,.6)", "River / permanent water") : "") +
-    (base === "lc" ? `<div class="note" style="margin:8px 0 2px">Land cover</div>` + WC.map(([c, t]) => sw(c, t)).join("") + `<div class="note" style="margin:6px 0 2px">Bajali, Baksa, Biswanath, Nalbari: our crop model</div>` + MC.map(([c, t]) => sw(c, t)).join("") : "");
+  const chip = (c, t) => `<div><span class="sw0" style="background:${c}"></span>${t}</div>`;
+  $("legend").innerHTML = ($("tFlood").checked ? `<div class="sub" style="margin:0 0 6px">Flood depth (radar + FwDET, MODEL)</div><div class="ramp">${DB.map(([, c]) => `<i style="background:${c}"></i>`).join("")}</div>
+    <div class="rampl">${["0", "0.5", "1", "2", "3", "m"].map((t, i) => `<span style="left:${i * 20}%">${t}</span>`).join("")}</div><div class="chips one">${chip("rgba(70,110,150,.75)", "River / permanent water")}</div>` : "") +
+    (base === "lc" ? `<div class="sub">Land cover · ESA WorldCover 2021</div><div class="chips">${WC.map(([c, t]) => chip(c, t)).join("")}</div>
+    <div class="sub">Bajali, Baksa, Biswanath, Nalbari: our crop model</div><div class="chips">${MC.map(([c, t]) => chip(c, t)).join("")}</div>` : "");
 }
 legend();
 
