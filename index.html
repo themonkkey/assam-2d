@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Syncopate:wght@400;700&display=swap">
+<script>if (/[?&]via=3d/.test(location.search)) document.documentElement.classList.add("arrive");</script>
 <style>
 /* same visual language as the 3D/4D twin (ink.css): graphite ground, one warm ink stepped by opacity, brass for active states only.
    Square corners, hairlines, no shadows, no glow. Colour belongs to the data. */
@@ -62,6 +63,13 @@ a.go:hover { color: var(--ink); border-color: var(--ink); }
 #dim { top: 16px; right: 16px; display: flex; border: 0; background: none; }
 #dim button { width: 52px; background: var(--panel); }
 #dim button.on { cursor: default; }
+/* 2D <-> 3D switch: leaving fades the panels, water and lines while the map zooms into the spot, then a graphite veil; arriving from 3D the
+   veil lifts once the district's own 30 m picture is drawn and the map eases back out */
+#veil { position: fixed; inset: 0; z-index: 3000; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#veil.on, .arrive #veil { opacity: 1; }
+.arrive #veil { transition: none; }
+#info, #dim, #tip, .leaflet-control-container, .leaflet-water-pane, .leaflet-detailW-pane, .leaflet-lines-pane { transition: opacity .6s ease; }
+.leaving :is(#info, #dim, #tip, .leaflet-control-container, .leaflet-water-pane, .leaflet-detailW-pane, .leaflet-lines-pane), .arrive :is(#info, #dim, .leaflet-control-container) { opacity: 0; pointer-events: none; }
 #cb { position: absolute; top: 12px; right: 12px; background: none; border: 0; color: var(--i46); cursor: pointer; font-size: 12px; display: none; }
 @media (max-width: 720px) {
   #info { top: auto; bottom: 0; left: 0; right: 0; width: auto; border-left: 0; border-right: 0; border-bottom: 0; max-height: 62vh; overflow-y: auto; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
@@ -95,6 +103,7 @@ a.go:hover { color: var(--ink); border-color: var(--ink); }
 </div>
 <div id="dim" class="panel seg"><button class="on" title="This top view of all of Assam">2D</button><button data-v="3d" title="Open the 3D / 4D view on the place in the middle of the map (or the place you clicked), same day and ground">3D</button></div>
 <div id="tip"></div>
+<div id="veil"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (async () => {
@@ -108,11 +117,11 @@ const loadImg = u => new Promise((ok, no) => { const im = new Image(); im.crossO
 const IX = await getJ("data/index.json"), [W, S, E, N] = IX.bounds, BB = [[S, W], [N, E]], DATES = IX.dates;
 const nice = d => { const [y, m, dd] = d.split("-"); return `${+dd} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]} ${y}`; };
 
-const map = L.map("map", { zoomControl: false, attributionControl: true, minZoom: innerWidth <= 720 ? 4.5 : 6, maxZoom: 14, zoomSnap: .25, maxBounds: L.latLngBounds(BB).pad(.25), preferCanvas: true });
+const map = L.map("map", { zoomControl: false, attributionControl: true, minZoom: innerWidth <= 720 ? 4.5 : 6, maxZoom: 16.5, zoomSnap: .25, maxBounds: L.latLngBounds(BB).pad(.25), preferCanvas: true });
 map.fitBounds(BB, { paddingTopLeft: innerWidth > 720 ? [330, 10] : [10, 10], paddingBottomRight: innerWidth > 720 ? [10, 10] : [10, innerHeight * .3] });
 L.control.zoom({ position: innerWidth <= 720 ? "topright" : "bottomright" }).addTo(map); window.__map = map; map.attributionControl.setPrefix(false).addAttribution("Sentinel-1/2 (Copernicus), FABDEM, ESA WorldCover, SHRUG / Census 2011");
 map.createPane("ground").style.zIndex = 200; map.createPane("detail").style.zIndex = 250; map.createPane("water").style.zIndex = 300; map.createPane("detailW").style.zIndex = 350;
-map.createPane("lines").style.zIndex = 400;
+map.createPane("lines").style.zIndex = 400; map.createPane("sharp").style.zIndex = 260;
 
 // ---- state layers: one stitched Web Mercator image each (build_state.py)
 const sat = L.imageOverlay("data/sat.jpg", BB, { pane: "ground" }).addTo(map), lc = L.imageOverlay("data/lc.png", BB, { pane: "ground" });
@@ -167,15 +176,33 @@ function url3d(ll, s, spot = true) { const d = D_[s], [w, so] = d.bbox, kx = 111
 let picked = null;
 function pick(ll, f) { picked = { ll, f };
   $("pick").style.display = "block"; $("pickN").textContent = f.properties.name; $("pickS").textContent = `${ll.lat.toFixed(3)}°N ${ll.lng.toFixed(3)}°E`; }
-$("pickGo").onclick = () => { if (picked) $("pickGo").href = url3d(picked.ll, picked.f.properties.slug); };
+$("pickGo").onclick = e => { e.preventDefault(); if (picked) go3d(picked.ll, picked.f.properties.slug, true); };
 const inRing = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > y) !== (R[j][1] > y) && x < (R[j][0] - R[i][0]) * (y - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
 const districtAt = ll => GJ.features.find(f => { const g = f.geometry, P = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
   return P.some(p => inRing(p[0], ll.lng, ll.lat) && !p.slice(1).some(h => inRing(h, ll.lng, ll.lat))); });
 $("dim").querySelector("[data-v=\"3d\"]").onclick = () => {   // the clicked place if it is on screen, else the middle of the map
   const ll = picked && map.getBounds().contains(picked.ll) ? picked.ll : map.getCenter(), f = districtAt(ll);
-  if (f) return location.href = url3d(ll, f.properties.slug);
+  if (f) return go3d(ll, f.properties.slug, true);
   const dd = g => (g.properties.lat - ll.lat) ** 2 + (g.properties.lon - ll.lng) ** 2, nf = GJ.features.reduce((a, g) => dd(g) < dd(a) ? g : a);   // off the map: nearest district
-  location.href = url3d(ll, nf.properties.slug, false); };
+  go3d(ll, nf.properties.slug, false); };
+// the switch itself: draw that district's 30 m picture first (so nothing heavy runs mid-flight), zoom into the spot until the screen shows VS metres
+// top to bottom, which is exactly what the 3D view's loader and first straight-down frame show, then veil and go
+const VS = 2000, zFor = (lat, vs) => Math.log2(156543.03 * Math.cos(lat * Math.PI / 180) * map.getSize().y / vs);
+let leaving = false;
+// the 10 m Sentinel-2 tiles around the spot (the district overview is 40 m): the 3D loader draws the same tiles, so the hand-over is the same picture
+async function sharpAt(ll, s) { const S2 = await getJ(DATA + s + "/s2/index.json").catch(() => null); if (!S2 || base !== "sat") return;
+  const d = D_[s], [w, , , n] = d.bbox, kx = 111320 * Math.cos(((d.bbox[1] + d.bbox[3]) / 2) * Math.PI / 180), T = S2.tile * S2.res, sz = map.getSize();
+  const vx = VS * sz.x / sz.y * .6, x = (ll.lng - w) * kx, yN = (n - ll.lat) * 110574, ps = [];             // metres east of west edge / south of north edge
+  for (let r = Math.max(0, Math.floor((yN - VS * .6) / T)); r <= Math.min(S2.rows - 1, Math.floor((yN + VS * .6) / T)); r++)
+    for (let q = Math.max(0, Math.floor((x - vx) / T)); q <= Math.min(S2.cols - 1, Math.floor((x + vx) / T)); q++) {
+      const o = L.imageOverlay(`${DATA}${s}/s2/t_${r}_${q}.jpg`, [[n - (r + 1) * T / 110574, w + q * T / kx], [n - r * T / 110574, w + (q + 1) * T / kx]], { pane: "sharp", crossOrigin: "anonymous" });
+      ps.push(new Promise(ok => { o.once("load error", ok); })); o.addTo(map); }
+  await Promise.all(ps); }
+async function go3d(ll, s, spot) { if (leaving) return; leaving = true; stopPlay(); document.body.classList.add("leaving"); $("tip").style.display = "none";
+  await Promise.race([Promise.all([detailFor(s).catch(() => null), sharpAt(ll, s)]), new Promise(r => setTimeout(r, 1800))]);
+  const url = url3d(ll, s, spot) + `&via=2d&vs=${VS}`;
+  map.once("moveend", () => { $("veil").classList.add("on"); setTimeout(() => location.href = url, 380); });
+  map.flyTo(ll, Math.min(16.5, zFor(ll.lat, VS)), { duration: 1.4, easeLinearity: .12 }); }
 
 // ---- district detail when zoomed in (30 m): that district's own grids, cut by its mask, drawn on a canvas over its box
 const DET = new Map(), DZ = 9.5, FIX = IX.fix || [];   // FIX: districts whose Sentinel-2 overview had gaps, filled + colour-matched in build_state.py
@@ -204,7 +231,7 @@ async function detailFor(slug) {
 }
 function inView(slug) { const d = D_[slug]; return map.getBounds().intersects(L.latLngBounds([[d.bbox[1], d.bbox[0]], [d.bbox[3], d.bbox[2]]])); }
 let dT = null;
-function detailRefresh() { clearTimeout(dT); dT = setTimeout(() => {
+function detailRefresh() { if (leaving) return; clearTimeout(dT); dT = setTimeout(() => {
   const on = map.getZoom() >= DZ;
   for (const [s, t] of DET) if (!on || !inView(s)) for (const k of ["sat", "lc"]) Promise.resolve(t[k]).then(o => o && map.removeLayer(o)), t.wat && map.removeLayer(t.wat);
   if (on) Object.keys(D_).filter(inView).slice(0, 6).forEach(s => detailFor(s));   // at most 6 districts in detail at once
@@ -212,9 +239,14 @@ function detailRefresh() { clearTimeout(dT); dT = setTimeout(() => {
 map.on("moveend zoomend", detailRefresh);
 // URL: ?day=YYYY-MM-DD&base=lc&ll=lat,lon&z=11 (the 3D view sends these when you switch to 2D; its day may fall between radar passes: take the latest pass on or before it)
 const qs = new URLSearchParams(location.search); if (qs.get("base") === "lc") document.querySelector('#base button[data-v=lc]').click();
-{ const ll = (qs.get("ll") || "").split(",").map(Number); if (ll.length === 2 && ll.every(isFinite)) map.setView(ll, Math.min(13, Math.max(6, +qs.get("z") || 11)), { animate: false }); }
+const qll = (qs.get("ll") || "").split(",").map(Number), hasLL = qll.length === 2 && qll.every(isFinite), arrive = hasLL && qs.get("via") === "3d";
+if (hasLL) map.setView(qll, arrive && +qs.get("vs") ? Math.min(16.5, zFor(qll[0], +qs.get("vs"))) : Math.min(13, Math.max(6, +qs.get("z") || 11)), { animate: false });
 const qd = qs.get("day") && /^\d{4}-\d\d-\d\d$/.test(qs.get("day")) ? qs.get("day") : null, qi = qd ? DATES.filter(d => d <= qd).length - 1 : -1;
 setDay(qd ? Math.max(0, qi) : DATES.indexOf("2022-06-30") >= 0 ? DATES.indexOf("2022-06-30") : DATES.length - 1);
+// arriving from 3D: the map opens on the camera's straight-down view; lift the veil once that district's picture and water are drawn, then ease out
+if (arrive) { const f = districtAt(L.latLng(qll)); await Promise.race([f ? detailFor(f.properties.slug).catch(() => null) : null, new Promise(r => setTimeout(r, 2500))]);
+  requestAnimationFrame(() => { document.documentElement.classList.remove("arrive"); setTimeout(() => map.flyTo(qll, Math.max(9.5, map.getZoom() - 2.5), { duration: 1.8, easeLinearity: .12 }), 250); }); }
+else document.documentElement.classList.remove("arrive");
 $("cb").onclick = () => { $("info").classList.toggle("folded"); $("cb").style.transform = $("info").classList.contains("folded") ? "rotate(-90deg)" : ""; };
 if (innerWidth <= 720) $("info").classList.add("folded");
 })();
