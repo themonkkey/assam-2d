@@ -59,6 +59,9 @@ a.go:hover { color: var(--ink); border-color: var(--ink); }
 #pick { display: none; }
 #pick b { font: 400 12px var(--disp); letter-spacing: .08em; text-transform: uppercase; }
 .dname { color: var(--ink); font: 400 10px var(--disp); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 3px #000, 0 0 8px rgba(0, 0, 0, .8); white-space: nowrap; pointer-events: none; }
+#dim { top: 16px; right: 16px; display: flex; border: 0; background: none; }
+#dim button { width: 52px; background: var(--panel); }
+#dim button.on { cursor: default; }
 #cb { position: absolute; top: 12px; right: 12px; background: none; border: 0; color: var(--i46); cursor: pointer; font-size: 12px; display: none; }
 @media (max-width: 720px) {
   #info { top: auto; bottom: 0; left: 0; right: 0; width: auto; border-left: 0; border-right: 0; border-bottom: 0; max-height: 62vh; overflow-y: auto; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
@@ -66,6 +69,7 @@ a.go:hover { color: var(--ink); border-color: var(--ink); }
   #cb { display: block; }
   #info.folded .more { display: none; }
   .leaflet-top.leaflet-left { top: 8px; }
+  #dim { top: 10px; left: 10px; right: auto; }
 }
 </style>
 </head>
@@ -89,13 +93,14 @@ a.go:hover { color: var(--ink); border-color: var(--ink); }
   <div class="note">Flood: Sentinel-1 radar water and FwDET depth on FABDEM 30 m; each district shows its newest pass up to 12 days old. Ground: Sentinel-2 (clearest dry-season scenes). Land cover: ESA WorldCover 2021, or our Sentinel-2 crop model where it exists. Zoom in for 30 m detail.</div>
   </div>
 </div>
+<div id="dim" class="panel seg"><button class="on" title="This top view of all of Assam">2D</button><button data-v="3d" title="Open the 3D / 4D view on the place in the middle of the map (or the place you clicked), same day and ground">3D</button></div>
 <div id="tip"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (async () => {
 const $ = id => document.getElementById(id);
 const DATA = /github\.io$/.test(location.hostname) ? "https://themonkkey.github.io/assam-25d-data/big/" : "big/";   // district packages of the 3D/4D twin
-const TWIN = "https://themonkkey.github.io/assam-twin/buildings/index.html";
+const TWIN = /github\.io$/.test(location.hostname) ? "https://themonkkey.github.io/assam-twin/buildings/index.html" : "http://localhost:8822/index.html";
 const getJ = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); };
 const getBin = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); const b = new Uint8Array(await r.arrayBuffer());
   return b[0] === 0x1f && b[1] === 0x8b ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()) : b; };
@@ -155,10 +160,22 @@ function depthAt(slug, ll) { const t = DET.get(slug); if (!t || !t.u8) return nu
 function tipAt(e, f) { const v = depthAt(f.properties.slug, e.latlng), t = $("tip");
   t.innerHTML = `<b>${f.properties.name}</b>` + (v == null ? (map.getZoom() < 9.5 ? " · zoom in for depth" : "") : v === 0 ? " · no radar here" : v === 1 ? " · dry" : v === 2 ? " · river" : ` · water ${((v - 3) * .05).toFixed(2)} m (MODEL)`);
   t.style.display = "block"; t.style.left = e.originalEvent.clientX + 14 + "px"; t.style.top = e.originalEvent.clientY + 12 + "px"; }
-function pick(ll, f) { const s = f.properties.slug, d = D_[s], [w, so] = d.bbox, kx = 111320 * Math.cos(((d.bbox[1] + d.bbox[3]) / 2) * Math.PI / 180);
-  const x = Math.round((ll.lng - w) * kx), y = Math.round((ll.lat - so) * 110574);
-  $("pick").style.display = "block"; $("pickN").textContent = f.properties.name; $("pickS").textContent = `${ll.lat.toFixed(3)}°N ${ll.lng.toFixed(3)}°E`;
-  $("pickGo").href = `${TWIN}?big=${s}&c=${x},${y}`; }
+// 3D / 4D link: district + spot in its frame (metres from the bbox SW corner, same as the twin), current day and ground
+function url3d(ll, s, spot = true) { const d = D_[s], [w, so] = d.bbox, kx = 111320 * Math.cos(((d.bbox[1] + d.bbox[3]) / 2) * Math.PI / 180), q = new URLSearchParams({ big: s });
+  if (spot) q.set("c", `${Math.round((ll.lng - w) * kx)},${Math.round((ll.lat - so) * 110574)}`);
+  q.set("day", DATES[dayI]); if (base === "lc") q.set("base", "lc"); return `${TWIN}?${q}`; }
+let picked = null;
+function pick(ll, f) { picked = { ll, f };
+  $("pick").style.display = "block"; $("pickN").textContent = f.properties.name; $("pickS").textContent = `${ll.lat.toFixed(3)}°N ${ll.lng.toFixed(3)}°E`; }
+$("pickGo").onclick = () => { if (picked) $("pickGo").href = url3d(picked.ll, picked.f.properties.slug); };
+const inRing = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > y) !== (R[j][1] > y) && x < (R[j][0] - R[i][0]) * (y - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
+const districtAt = ll => GJ.features.find(f => { const g = f.geometry, P = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  return P.some(p => inRing(p[0], ll.lng, ll.lat) && !p.slice(1).some(h => inRing(h, ll.lng, ll.lat))); });
+$("dim").querySelector("[data-v=\"3d\"]").onclick = () => {   // the clicked place if it is on screen, else the middle of the map
+  const ll = picked && map.getBounds().contains(picked.ll) ? picked.ll : map.getCenter(), f = districtAt(ll);
+  if (f) return location.href = url3d(ll, f.properties.slug);
+  const dd = g => (g.properties.lat - ll.lat) ** 2 + (g.properties.lon - ll.lng) ** 2, nf = GJ.features.reduce((a, g) => dd(g) < dd(a) ? g : a);   // off the map: nearest district
+  location.href = url3d(ll, nf.properties.slug, false); };
 
 // ---- district detail when zoomed in (30 m): that district's own grids, cut by its mask, drawn on a canvas over its box
 const DET = new Map(), DZ = 9.5, FIX = IX.fix || [];   // FIX: districts whose Sentinel-2 overview had gaps, filled + colour-matched in build_state.py
@@ -193,9 +210,11 @@ function detailRefresh() { clearTimeout(dT); dT = setTimeout(() => {
   if (on) Object.keys(D_).filter(inView).slice(0, 6).forEach(s => detailFor(s));   // at most 6 districts in detail at once
   if (flood) flood.setOpacity(on ? .0 : .9); }, playT ? 50 : 250); }
 map.on("moveend zoomend", detailRefresh);
-// URL: ?day=YYYY-MM-DD&base=lc
+// URL: ?day=YYYY-MM-DD&base=lc&ll=lat,lon&z=11 (the 3D view sends these when you switch to 2D; its day may fall between radar passes: take the latest pass on or before it)
 const qs = new URLSearchParams(location.search); if (qs.get("base") === "lc") document.querySelector('#base button[data-v=lc]').click();
-setDay(qs.get("day") && DATES.includes(qs.get("day")) ? DATES.indexOf(qs.get("day")) : DATES.indexOf("2022-06-30") >= 0 ? DATES.indexOf("2022-06-30") : DATES.length - 1);
+{ const ll = (qs.get("ll") || "").split(",").map(Number); if (ll.length === 2 && ll.every(isFinite)) map.setView(ll, Math.min(13, Math.max(6, +qs.get("z") || 11)), { animate: false }); }
+const qd = qs.get("day") && /^\d{4}-\d\d-\d\d$/.test(qs.get("day")) ? qs.get("day") : null, qi = qd ? DATES.filter(d => d <= qd).length - 1 : -1;
+setDay(qd ? Math.max(0, qi) : DATES.indexOf("2022-06-30") >= 0 ? DATES.indexOf("2022-06-30") : DATES.length - 1);
 $("cb").onclick = () => { $("info").classList.toggle("folded"); $("cb").style.transform = $("info").classList.contains("folded") ? "rotate(-90deg)" : ""; };
 if (innerWidth <= 720) $("info").classList.add("folded");
 })();
