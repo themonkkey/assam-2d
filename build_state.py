@@ -58,6 +58,12 @@ if "--sat" in args:
             os.makedirs(os.path.join(OUT, "fix"), exist_ok=True); Image.fromarray(im).save(os.path.join(OUT, "fix", f"{s}_ov.jpg"), quality=86)   # zoomed-in view uses this too
         paste(sat, s, im); print("sat", s, int(hole.mean() * 100), "% filled", flush=True)
     Image.fromarray(sat).save(os.path.join(OUT, "sat.jpg"), quality=86, optimize=True, progressive=True)
+    al = np.zeros((HPX, WPX), np.uint8)                                             # sat.webp: same picture, see-through outside the districts (surround shows through)
+    for s_ in SL:
+        p_ = P[s_]
+        if p_ is None: continue
+        ys, xs, rr, cc, inside = p_; al[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1][inside] = 255
+    Image.fromarray(np.dstack([sat, al])).save(os.path.join(OUT, "sat.webp"), quality=86, method=6)
 
 if "--lc" in args:
     lc = np.zeros((HPX, WPX, 4), np.uint8); model = []
@@ -82,11 +88,13 @@ if "--flood" in args:
         for s in SL:
             ps = [t for t in idx["districts"][s]["twin"] if D(t) <= D(day) and (D(day) - D(t)).days <= 12]
             if not ps: continue
-            t = ps[-1]; key = (s, t)
-            if key not in cache:
-                m = M[s]; a = np.frombuffer(gzip.open(os.path.join(BIG, s, "twin", f"{t}.u8.gz")).read(), np.uint8).reshape(m["ny"], m["nx"])
-                cache = {k: v for k, v in cache.items() if k[0] == s}; cache[key] = LUT[a]
-            paste(img, s, cache[key]); seen[s] = (D(day) - D(t)).days
+            # per cell: the newest pass that actually SAW it (a pass can clip a district at its swath edge: Barpeta 18 Jun 2022 saw 1%, 16 Jun 99%)
+            m = M[s]; comp = np.zeros((m["ny"], m["nx"]), np.uint8)
+            for t in ps:
+                if (s, t) not in cache: cache[(s, t)] = np.frombuffer(gzip.open(os.path.join(BIG, s, "twin", f"{t}.u8.gz")).read(), np.uint8).reshape(m["ny"], m["nx"])
+                a = cache[(s, t)]; comp[a > 0] = a[a > 0]
+            cache = {k: v for k, v in cache.items() if k[0] != s or k[1] in ps}
+            paste(img, s, LUT[comp]); seen[s] = (D(day) - D(ps[-1])).days
         Image.fromarray(img).save(os.path.join(OUT, "flood", f"{day}.png"), optimize=True); idx["seen"][day] = seen
         print("flood", day, len(seen), "districts", flush=True)
 idx["fix"] = sorted(f[:-7] for f in os.listdir(os.path.join(OUT, "fix"))) if os.path.isdir(os.path.join(OUT, "fix")) else []
