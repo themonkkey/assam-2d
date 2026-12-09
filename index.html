@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assam Flood Map</title>
+<meta name="description" content="Top view of all 35 Assam districts: Sentinel-2 ground, land cover and radar flood depth day by day (MODEL).">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Syncopate:wght@400;700&display=swap">
+<style>
+/* same visual language as the 3D/4D twin (ink.css): graphite ground, one warm ink stepped by opacity, brass for active states only.
+   Square corners, hairlines, no shadows, no glow. Colour belongs to the data. */
+:root {
+  --ink-rgb: 237, 234, 228; --ink: rgb(var(--ink-rgb)); --i76: rgba(var(--ink-rgb), .88); --i46: rgba(var(--ink-rgb), .68); --i26: rgba(var(--ink-rgb), .44);
+  --i14: rgba(var(--ink-rgb), .18); --line: rgba(var(--ink-rgb), .16); --bg: #161513; --panel: rgba(22, 21, 19, .92);
+  --brass: #c9a76c; --brass-d: rgba(201, 167, 108, .1); --disp: "Syncopate", "Space Grotesk", system-ui, sans-serif; --text: "Space Grotesk", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--text); -webkit-font-smoothing: antialiased; }
+#map { position: fixed; inset: 0; background: var(--bg); }
+.leaflet-container { background: var(--bg); font-family: var(--text); }
+.leaflet-control-zoom a { background: var(--panel) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; border-radius: 0 !important; }
+.leaflet-bar { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.leaflet-control-attribution { background: rgba(22, 21, 19, .75) !important; color: var(--i46) !important; font-size: 10px; }
+.leaflet-control-attribution a { color: var(--i76) !important; }
+.panel { position: fixed; background: var(--panel); border: 1px solid var(--line); z-index: 1000; }
+#info { top: 16px; left: 16px; width: 300px; padding: 16px 16px 14px; }
+#info h1 { font: 400 14px/1.35 var(--disp); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 4px; }
+#info h1::before { content: ""; display: block; width: 28px; height: 1px; background: var(--brass); margin: 2px 0 12px; }
+.tag { font: 400 9px var(--disp); letter-spacing: .2em; color: var(--brass); border: 1px solid rgba(201, 167, 108, .5); padding: 2px 5px; margin-left: 8px; vertical-align: 2px; }
+#status { font-size: 12.5px; color: var(--i76); margin: 2px 0 12px; line-height: 1.45; }
+.lab { font: 400 9px/1.6 var(--disp); letter-spacing: .22em; text-transform: uppercase; color: var(--i46); margin: 12px 0 6px; }
+.seg { display: flex; }
+.seg button { flex: 1; background: transparent; color: var(--i76); border: 1px solid var(--line); border-radius: 0; padding: 8px 6px; font: 500 10.5px var(--text); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.seg button + button { margin-left: -1px; }
+.seg button.on { color: var(--brass); border-color: var(--brass); background: var(--brass-d); position: relative; z-index: 1; }
+.seg button:hover { color: var(--ink); }
+label.tog { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--i76); cursor: pointer; margin-top: 10px; }
+label.tog input { appearance: none; width: 13px; height: 13px; border: 1px solid var(--i26); margin: 0; display: grid; place-items: center; }
+label.tog input:checked { border-color: var(--brass); background: var(--brass-d); }
+label.tog input:checked::after { content: ""; width: 7px; height: 7px; background: var(--brass); }
+#day { display: flex; align-items: center; gap: 10px; }
+#play { width: 34px; height: 30px; flex: none; background: transparent; border: 1px solid var(--line); color: var(--ink); cursor: pointer; font-size: 11px; }
+#play:hover { border-color: var(--brass); color: var(--brass); }
+#dayLab { font: 400 13px var(--disp); letter-spacing: .06em; white-space: nowrap; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: linear-gradient(to right, var(--brass) var(--p, 0%), var(--i14) var(--p, 0%)); margin: 12px 0 4px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; background: var(--bg); border: 1px solid var(--brass); }
+input[type=range]::-moz-range-thumb { width: 11px; height: 11px; background: var(--bg); border: 1px solid var(--brass); border-radius: 0; }
+.ticks { position: relative; height: 6px; }
+.ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--i26); }
+#legend div { font-size: 12px; color: var(--i76); line-height: 1.75; }
+.sw { display: inline-block; width: 10px; height: 10px; margin-right: 9px; vertical-align: -1px; }
+.note { font-size: 11px; color: var(--i46); line-height: 1.45; margin-top: 8px; }
+a.go { display: inline-block; margin-top: 12px; color: var(--brass); font-size: 12px; text-decoration: none; border-bottom: 1px solid rgba(201, 167, 108, .4); }
+a.go:hover { color: var(--ink); border-color: var(--ink); }
+#tip { position: fixed; z-index: 1001; pointer-events: none; background: var(--panel); border: 1px solid var(--line); padding: 6px 9px; font-size: 12px; color: var(--i76); display: none; white-space: nowrap; }
+#tip b { color: var(--ink); font-weight: 500; }
+#pick { display: none; }
+#pick b { font: 400 12px var(--disp); letter-spacing: .08em; text-transform: uppercase; }
+.dname { color: var(--ink); font: 400 10px var(--disp); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 3px #000, 0 0 8px rgba(0, 0, 0, .8); white-space: nowrap; pointer-events: none; }
+#cb { position: absolute; top: 12px; right: 12px; background: none; border: 0; color: var(--i46); cursor: pointer; font-size: 12px; display: none; }
+@media (max-width: 720px) {
+  #info { top: auto; bottom: 0; left: 0; right: 0; width: auto; border-left: 0; border-right: 0; border-bottom: 0; max-height: 62vh; overflow-y: auto; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  #info h1::before { display: none; }
+  #cb { display: block; }
+  #info.folded .more { display: none; }
+  .leaflet-top.leaflet-left { top: 8px; }
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="info" class="panel">
+  <button id="cb" title="Show / hide controls">&#9662;</button>
+  <h1>Assam flood map<span class="tag">MODEL</span></h1>
+  <div id="status">Loading</div>
+  <div class="more">
+  <div class="lab">Ground</div>
+  <div class="seg" id="base"><button data-v="sat" class="on">Satellite photo</button><button data-v="lc">Crops &amp; land cover</button></div>
+  <label class="tog"><input type="checkbox" id="tFlood" checked> Flood depth (radar)</label>
+  <label class="tog"><input type="checkbox" id="tLines" checked> District lines and names</label>
+  <div class="lab">Day</div>
+  <div id="day"><button id="play" title="Play the monsoon">&#9654;</button><span id="dayLab"></span></div>
+  <input id="dayR" type="range" min="0" max="0" step="1" value="0"><div class="ticks" id="ticks"></div>
+  <div class="lab">Key</div>
+  <div id="legend"></div>
+  <div id="pick"><div class="lab">Selected</div><b id="pickN"></b><div class="note" id="pickS"></div><a class="go" id="pickGo" href="#">Open this place in 3D / 4D &rarr;</a></div>
+  <div class="note">Flood: Sentinel-1 radar water and FwDET depth on FABDEM 30 m; each district shows its newest pass up to 12 days old. Ground: Sentinel-2 (clearest dry-season scenes). Land cover: ESA WorldCover 2021, or our Sentinel-2 crop model where it exists. Zoom in for 30 m detail.</div>
+  </div>
+</div>
+<div id="tip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const DATA = /github\.io$/.test(location.hostname) ? "https://themonkkey.github.io/assam-25d-data/big/" : "big/";   // district packages of the 3D/4D twin
+const TWIN = "https://themonkkey.github.io/assam-twin/buildings/index.html";
+const getJ = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); };
+const getBin = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); const b = new Uint8Array(await r.arrayBuffer());
+  return b[0] === 0x1f && b[1] === 0x8b ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()) : b; };
+const loadImg = u => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = no; im.src = u; });
+const IX = await getJ("data/index.json"), [W, S, E, N] = IX.bounds, BB = [[S, W], [N, E]], DATES = IX.dates;
+const nice = d => { const [y, m, dd] = d.split("-"); return `${+dd} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]} ${y}`; };
+
+const map = L.map("map", { zoomControl: false, attributionControl: true, minZoom: innerWidth <= 720 ? 4.5 : 6, maxZoom: 14, zoomSnap: .25, maxBounds: L.latLngBounds(BB).pad(.25), preferCanvas: true });
+map.fitBounds(BB, { paddingTopLeft: innerWidth > 720 ? [330, 10] : [10, 10], paddingBottomRight: innerWidth > 720 ? [10, 10] : [10, innerHeight * .3] });
+L.control.zoom({ position: innerWidth <= 720 ? "topright" : "bottomright" }).addTo(map); window.__map = map; map.attributionControl.setPrefix(false).addAttribution("Sentinel-1/2 (Copernicus), FABDEM, ESA WorldCover, SHRUG / Census 2011");
+map.createPane("ground").style.zIndex = 200; map.createPane("detail").style.zIndex = 250; map.createPane("water").style.zIndex = 300; map.createPane("detailW").style.zIndex = 350;
+map.createPane("lines").style.zIndex = 400;
+
+// ---- state layers: one stitched Web Mercator image each (build_state.py)
+const sat = L.imageOverlay("data/sat.jpg", BB, { pane: "ground" }).addTo(map), lc = L.imageOverlay("data/lc.png", BB, { pane: "ground" });
+let base = "sat", flood = null, dayI = DATES.length - 1;
+const FL = new Map(); const floodUrl = d => `data/flood/${d}.png`;
+function setDay(i) {
+  dayI = Math.max(0, Math.min(DATES.length - 1, i)); const d = DATES[dayI]; $("dayR").value = dayI; $("dayR").style.setProperty("--p", `${dayI / Math.max(1, DATES.length - 1) * 100}%`);
+  $("dayLab").textContent = nice(d);
+  if ($("tFlood").checked) { const nx = L.imageOverlay(floodUrl(d), BB, { pane: "water", opacity: .9 }); nx.once("load", () => { if (flood && flood !== nx) map.removeLayer(flood); flood = nx; }); nx.addTo(map); }
+  const seen = IX.seen[d] || {}, n = Object.keys(seen).length, fresh = Object.values(seen).filter(v => v === 0).length;
+  $("status").textContent = `${nice(d)} · radar water in ${n} of 35 districts` + (fresh < n ? ` (${fresh} seen that day, the rest up to 12 days old)` : "");
+  for (const u of [DATES[dayI + 1], DATES[dayI + 2]]) if (u && !FL.has(u)) { const im = new Image(); im.src = floodUrl(u); FL.set(u, im); }   // smooth play
+  detailRefresh();
+}
+$("dayR").max = DATES.length - 1; $("dayR").oninput = e => { stopPlay(); setDay(+e.target.value); };
+$("ticks").innerHTML = DATES.map((d, i) => d.endsWith("-01") ? `<i style="left:${i / (DATES.length - 1) * 100}%" title="${nice(d)}"></i>` : "").join("");
+let playT = null; const stopPlay = () => { clearInterval(playT); playT = null; $("play").innerHTML = "&#9654;"; };
+$("play").onclick = () => { if (playT) return stopPlay(); if (dayI >= DATES.length - 1) setDay(0); $("play").innerHTML = "&#10074;&#10074;"; playT = setInterval(() => dayI >= DATES.length - 1 ? stopPlay() : setDay(dayI + 1), 900); };
+$("tFlood").onchange = e => { if (e.target.checked) setDay(dayI); else { if (flood) map.removeLayer(flood); flood = null; detailRefresh(); } legend(); };
+document.querySelectorAll("#base button").forEach(b => b.onclick = () => { base = b.dataset.v; document.querySelectorAll("#base button").forEach(x => x.classList.toggle("on", x === b));
+  if (base === "sat") { map.removeLayer(lc); sat.addTo(map); } else { map.removeLayer(sat); lc.addTo(map); } legend(); detailRefresh(true); });
+
+// ---- legend
+const DB = [["< 0.5 m", "#9ed9f2"], ["0.5 - 1 m", "#59a8e0"], ["1 - 2 m", "#296bbf"], ["2 - 3 m", "#1f3894"], ["> 3 m", "#40126b"]];
+const WC = [["#e5c35c", "Cropland"], ["#22622a", "Trees"], ["#a3b87a", "Shrubs"], ["#c9d38a", "Grass"], ["#5aa7a0", "Wetland"], ["#3f7fc0", "Water"], ["#c2786a", "Built-up"], ["#9a8f7a", "Bare / sand"]];
+const MC = [["#9ccc3c", "Paddy (kharif, model)"], ["#e5c35c", "Other crop"]];
+function legend() {
+  const sw = (c, t) => `<div><span class="sw" style="background:${c}"></span>${t}</div>`;
+  $("legend").innerHTML = ($("tFlood").checked ? DB.map(([t, c]) => sw(c, "Flood " + t)).join("") + sw("rgba(70,110,150,.6)", "River / permanent water") : "") +
+    (base === "lc" ? `<div class="note" style="margin:8px 0 2px">Land cover</div>` + WC.map(([c, t]) => sw(c, t)).join("") + `<div class="note" style="margin:6px 0 2px">Bajali, Baksa, Biswanath, Nalbari: our crop model</div>` + MC.map(([c, t]) => sw(c, t)).join("") : "");
+}
+legend();
+
+// ---- district lines + names; hover / click
+const GJ = await getJ("data/districts.geojson"), names = L.layerGroup();
+const lines = L.geoJSON(GJ, { pane: "lines", style: { color: "#ede9e4", weight: 1, opacity: .55, fill: true, fillOpacity: 0 },
+  onEachFeature: (f, l) => { names.addLayer(L.marker([f.properties.lat, f.properties.lon], { pane: "lines", interactive: false, icon: L.divIcon({ className: "dname", html: f.properties.name, iconSize: null }) }));
+    l.on("mousemove", e => tipAt(e, f)); l.on("mouseout", () => $("tip").style.display = "none"); l.on("click", e => pick(e.latlng, f)); } }).addTo(map);
+const nameZoom = () => { const z = map.getZoom(); document.querySelectorAll(".dname").forEach(el => el.style.display = z >= 7.75 ? "" : "none"); };   // names only once they have room
+names.addTo(map); map.on("zoomend", nameZoom); setTimeout(nameZoom, 0);
+$("tLines").onchange = e => { for (const g of [lines, names]) e.target.checked ? g.addTo(map) : map.removeLayer(g); nameZoom(); };
+const D_ = IX.districts;
+function cellAt(slug, ll) { const d = D_[slug], [w, s, e, n] = d.bbox; return [Math.floor((n - ll.lat) / (n - s) * d.ny), Math.floor((ll.lng - w) / (e - w) * d.nx)]; }
+function depthAt(slug, ll) { const t = DET.get(slug); if (!t || !t.u8) return null; const [r, c] = cellAt(slug, ll), d = D_[slug]; if (r < 0 || c < 0 || r >= d.ny || c >= d.nx) return null; return t.u8[r * d.nx + c]; }
+function tipAt(e, f) { const v = depthAt(f.properties.slug, e.latlng), t = $("tip");
+  t.innerHTML = `<b>${f.properties.name}</b>` + (v == null ? (map.getZoom() < 9.5 ? " · zoom in for depth" : "") : v === 0 ? " · no radar here" : v === 1 ? " · dry" : v === 2 ? " · river" : ` · water ${((v - 3) * .05).toFixed(2)} m (MODEL)`);
+  t.style.display = "block"; t.style.left = e.originalEvent.clientX + 14 + "px"; t.style.top = e.originalEvent.clientY + 12 + "px"; }
+function pick(ll, f) { const s = f.properties.slug, d = D_[s], [w, so] = d.bbox, kx = 111320 * Math.cos(((d.bbox[1] + d.bbox[3]) / 2) * Math.PI / 180);
+  const x = Math.round((ll.lng - w) * kx), y = Math.round((ll.lat - so) * 110574);
+  $("pick").style.display = "block"; $("pickN").textContent = f.properties.name; $("pickS").textContent = `${ll.lat.toFixed(3)}°N ${ll.lng.toFixed(3)}°E`;
+  $("pickGo").href = `${TWIN}?big=${s}&c=${x},${y}`; }
+
+// ---- district detail when zoomed in (30 m): that district's own grids, cut by its mask, drawn on a canvas over its box
+const DET = new Map(), DZ = 9.5, FIX = IX.fix || [];   // FIX: districts whose Sentinel-2 overview had gaps, filled + colour-matched in build_state.py
+async function detailFor(slug) {
+  let t = DET.get(slug); if (!t) { t = { mask: null, sat: null, lc: null, wat: null, u8: null, day: null }; DET.set(slug, t); }
+  const d = D_[slug], bb = [[d.bbox[1], d.bbox[0]], [d.bbox[3], d.bbox[2]]], B = DATA + slug + "/";
+  if (!t.mask) t.mask = getBin(B + "mask.bin.gz").catch(() => null);
+  const mask = await t.mask, img = (src, w, h, fn) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const x = cv.getContext("2d"); fn(x, cv); return cv; };
+  const masked = (im, w, h) => img(null, w, h, (x) => { x.drawImage(im, 0, 0, w, h); if (!mask) return; const id = x.getImageData(0, 0, w, h), p = id.data;
+    for (let r = 0; r < h; r++) { const mr = Math.min(d.ny - 1, Math.floor(r * d.ny / h)); for (let c = 0; c < w; c++) if (!mask[mr * d.nx + Math.min(d.nx - 1, Math.floor(c * d.nx / w))]) p[(r * w + c) * 4 + 3] = 0; }
+    x.putImageData(id, 0, 0); });
+  if (base === "sat" && !t.sat) t.sat = loadImg(FIX.includes(slug) ? `data/fix/${slug}_ov.jpg` : B + "s2/ov.jpg").catch(() => loadImg(B + "tex.jpg")).then(im => L.imageOverlay(masked(im, Math.min(im.width, 2400), Math.round(Math.min(im.width, 2400) * im.height / im.width)).toDataURL("image/webp", .86), bb, { pane: "detail" })).catch(() => null);
+  if (base === "lc" && !t.lc) t.lc = loadImg(B + (d.lc_model ? "lc_model.png" : "lc.png")).then(im => L.imageOverlay(masked(im, im.width, im.height).toDataURL(), bb, { pane: "detail" })).catch(() => null);
+  const g = base === "sat" ? await t.sat : await t.lc; for (const k of ["sat", "lc"]) { const o = t[k] && await t[k]; if (o && o !== g && map.hasLayer(o)) map.removeLayer(o); } if (g && !map.hasLayer(g)) g.addTo(map);
+  // water: newest pass up to 12 days old, same as the state image
+  const day = DATES[dayI], ps = d.twin.filter(p => p <= day && (new Date(day) - new Date(p)) / 864e5 <= 12), pass = ps[ps.length - 1];
+  if (!$("tFlood").checked || !pass) { if (t.wat) map.removeLayer(t.wat); t.wat = null; t.u8 = null; t.day = null; return; }
+  if (t.day === pass) { if (t.wat && !map.hasLayer(t.wat)) t.wat.addTo(map); return; }
+  t.day = pass; const u8 = await getBin(`${B}twin/${pass}.u8.gz`).catch(() => null); if (!u8 || t.day !== pass) return; t.u8 = u8;
+  const cv = img(null, d.nx, d.ny, x => { const id = x.createImageData(d.nx, d.ny), p = id.data;
+    for (let i = 0; i < u8.length; i++) { const v = u8[i]; if (v < 2 || (mask && !mask[i])) continue; let c;
+      if (v === 2) c = [70, 110, 150, 150]; else { const dp = (v - 3) * .05; if (dp <= 0) continue; c = dp < .5 ? [158, 217, 242, 215] : dp < 1 ? [89, 168, 224, 215] : dp < 2 ? [41, 107, 191, 215] : dp < 3 ? [31, 56, 148, 215] : [64, 18, 107, 215]; }
+      p.set(c, i * 4); }
+    x.putImageData(id, 0, 0); });
+  const nw = L.imageOverlay(cv.toDataURL(), bb, { pane: "detailW", opacity: .95 }); nw.once("load", () => { if (t.wat && t.wat !== nw) map.removeLayer(t.wat); t.wat = nw; }); nw.addTo(map);
+}
+function inView(slug) { const d = D_[slug]; return map.getBounds().intersects(L.latLngBounds([[d.bbox[1], d.bbox[0]], [d.bbox[3], d.bbox[2]]])); }
+let dT = null;
+function detailRefresh() { clearTimeout(dT); dT = setTimeout(() => {
+  const on = map.getZoom() >= DZ;
+  for (const [s, t] of DET) if (!on || !inView(s)) for (const k of ["sat", "lc"]) Promise.resolve(t[k]).then(o => o && map.removeLayer(o)), t.wat && map.removeLayer(t.wat);
+  if (on) Object.keys(D_).filter(inView).slice(0, 6).forEach(s => detailFor(s));   // at most 6 districts in detail at once
+  if (flood) flood.setOpacity(on ? .0 : .9); }, playT ? 50 : 250); }
+map.on("moveend zoomend", detailRefresh);
+// URL: ?day=YYYY-MM-DD&base=lc
+const qs = new URLSearchParams(location.search); if (qs.get("base") === "lc") document.querySelector('#base button[data-v=lc]').click();
+setDay(qs.get("day") && DATES.includes(qs.get("day")) ? DATES.indexOf(qs.get("day")) : DATES.indexOf("2022-06-30") >= 0 ? DATES.indexOf("2022-06-30") : DATES.length - 1);
+$("cb").onclick = () => { $("info").classList.toggle("folded"); $("cb").style.transform = $("info").classList.contains("folded") ? "rotate(-90deg)" : ""; };
+if (innerWidth <= 720) $("info").classList.add("folded");
+})();
+</script>
+</body>
+</html>

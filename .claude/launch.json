@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "assam-2d", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8840", "--bind", "127.0.0.1", "--directory", "/Users/thesinghaa/assam-2d"], "port": 8840, "autoPort": false }
+  ]
+}
