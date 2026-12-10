@@ -114,6 +114,33 @@ details.src p { font-size: 11px; color: var(--i46); line-height: 1.55; margin: 8
   #hint3d { bottom: auto; top: 54px; }
   #dim { top: 10px; left: 10px; right: auto; }
 }
+
+/* CWC river gauges: square markers, colour = that day's max level against CWC FFS warning / danger / highest-flow levels */
+.sws { flex-wrap: wrap; row-gap: 10px; }
+.gm, .gk { box-sizing: border-box; width: 11px; height: 11px; border: 1px solid rgba(22, 21, 19, .9); }
+.gk { position: relative; }   /* never on .gm: MapLibre markers must keep position:absolute or they stack in page flow */
+.gm { cursor: pointer; }
+.gm::before { content: ""; position: absolute; inset: -6px; }
+.gm.lo, .gk.lo { background: rgba(var(--ink-rgb), .42); }
+.gm.wn, .gk.wn { background: #c9a76c; }
+.gm.dg, .gk.dg { background: #c7785a; }
+.gm.hf, .gk.hf { background: #c7785a; outline: 2px solid #d9453a; outline-offset: 1px; }
+.gm.na, .gk.na { background: transparent; border: 1.5px solid rgba(var(--ink-rgb), .9); outline: 1px solid rgba(22, 21, 19, .75); }
+.gm.nt, .gk.nt { width: 6px; height: 6px; margin: 2px; background: rgba(var(--ink-rgb), .6); }
+.chips .gk { flex: none; }
+#gstat { font-size: 12px; color: var(--i46); line-height: 1.45; margin: -4px 0 10px; }
+#gstat b { color: var(--ink); font-weight: 500; }
+#gp { position: fixed; top: 64px; right: 16px; width: 350px; max-width: calc(100vw - 20px); z-index: 1002; background: var(--panel); border: 1px solid var(--line); padding: 14px 16px 12px; display: none; transition: opacity .6s ease; }
+.leaving #gp, .arrive #gp { opacity: 0; pointer-events: none; }
+#gp .gx { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--i46); cursor: pointer; font-size: 15px; line-height: 1; }
+#gp .gx:hover { color: var(--ink); }
+#gpT { font: 400 11px/1.4 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); padding-right: 22px; }
+#gpS { font-size: 11.5px; color: var(--i46); margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+#gpS b { color: var(--ink); font-weight: 500; }
+#gpC { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+#gpC text { font: 400 8.5px var(--text); fill: rgba(var(--ink-rgb), .68); font-variant-numeric: tabular-nums; }
+#gpF { font-size: 10px; color: var(--i46); line-height: 1.5; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+@media (max-width: 720px) { #gp { top: 56px; left: 10px; right: 10px; width: auto; max-width: none; } }
 </style>
 </head>
 <body>
@@ -123,23 +150,25 @@ details.src p { font-size: 11px; color: var(--i46); line-height: 1.55; margin: 8
   <div class="kick"><span>Assam flood map</span><span class="tag">MODEL</span></div>
   <div class="hero"><span id="dayLab">&nbsp;</span><button id="play" title="Play the monsoon (space)" aria-label="Play">&#9654;</button></div>
   <div id="status">Loading</div>
-  <div id="cov" title="Districts with a radar pass in the last 12 days: solid = seen that day, outlined = older pass"></div>
+  <div id="gstat"></div>
+<div id="cov" title="Districts with a radar pass in the last 12 days: solid = seen that day, outlined = older pass"></div>
   <div class="more">
   <div id="tl" title="Each bar is a radar day; height = districts the radar saw. Drag or click to move."><svg id="tlS" viewBox="0 0 300 46" preserveAspectRatio="none"></svg><div id="tlM"></div></div>
   <input id="dayR" type="range" min="0" max="0" step="1" value="0" hidden><div id="ticks" hidden></div>
   <div class="sec">
     <div class="lab">Ground</div>
     <div class="tabs" id="base"><button data-v="sat" class="on">Satellite</button><button data-v="lc">Crops &amp; land cover</button></div>
-    <div class="sws"><label class="sw"><input type="checkbox" id="tFlood" checked><i></i>Flood depth</label><label class="sw"><input type="checkbox" id="tLines" checked><i></i>Districts</label></div>
+    <div class="sws"><label class="sw"><input type="checkbox" id="tFlood" checked><i></i>Flood depth</label><label class="sw"><input type="checkbox" id="tLines" checked><i></i>Districts</label><label class="sw"><input type="checkbox" id="tGauge" checked><i></i>Gauges</label></div>
   </div>
   <div class="sec"><div class="lab">Key</div><div id="legend"></div></div>
   <div id="pick" class="sec"><div class="lab">Selected</div><b id="pickN"></b><div class="note" id="pickS"></div><a class="go" id="pickGo" href="#">Open in the district twin &rarr;</a></div>
-  <details class="src"><summary>Method &amp; sources</summary><p>Flood: Sentinel-1 radar water and FwDET depth on FABDEM 30 m; each spot shows the newest pass that saw it, up to 12 days old. Ground: Sentinel-2 (clearest dry-season scenes). Land cover: ESA WorldCover 2021, or our Sentinel-2 crop model where it exists. Zoom in for 30 m detail. 3D: FABDEM terrain at true height (no vertical exaggeration).</p></details>
+  <details class="src"><summary>Method &amp; sources</summary><p>River gauges: CWC Flood Forecasting System (public), hourly readings; a marker shows the highest reading of the radar day. Grey = below warning, brass = at or above warning, rust = at or above danger, rust with a red ring = above the highest flood level on record, hollow = no reading that day. Gauges with no warning level are judged on danger only; with no CWC thresholds at all they show a small neutral square. Levels are the gauges' own datum, thresholds are CWC's; nothing is filled in or interpolated.</p><p>Flood: Sentinel-1 radar water and FwDET depth on FABDEM 30 m; each spot shows the newest pass that saw it, up to 12 days old. Ground: Sentinel-2 (clearest dry-season scenes). Land cover: ESA WorldCover 2021, or our Sentinel-2 crop model where it exists. Zoom in for 30 m detail. 3D: FABDEM terrain at true height (no vertical exaggeration).</p></details>
   </div>
 </div>
 <div id="dim" class="panel seg"><button data-v="2d" class="on" title="Flat top view">2D</button><button data-v="3d" title="Tilt the whole map onto the terrain, true heights">3D</button></div>
 <div id="hint3d">Drag to move · right-drag or Ctrl-drag to turn and tilt · two fingers on a phone</div>
 <div id="tip"></div>
+<div id="gp"><button class="gx" id="gpX" aria-label="Close">&times;</button><div id="gpT"></div><div id="gpS"></div><svg id="gpC" viewBox="0 0 318 150"></svg><div id="gpF">Source: CWC Flood Forecasting System (public). Hourly gauge readings, 3-hourly shown; gaps = no reading</div></div>
 <div id="veil"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
 <script>
@@ -190,7 +219,7 @@ map.addLayer({ id: "dfill", type: "fill", source: "dist", paint: { "fill-color":
 map.addLayer({ id: "lines", type: "line", source: "dist", paint: { "line-color": "#ede9e4", "line-width": 1, "line-opacity": .55 } });
 
 // ---- day + layers
-let base = "sat", dayI = DATES.length - 1;
+let base = "sat", dayI = DATES.length - 1, G = null;
 const FL = new Map(), floodUrl = d => abs(`data/flood/${d}.png`);
 function setDay(i) {
   dayI = Math.max(0, Math.min(DATES.length - 1, i)); const d = DATES[dayI]; $("dayR").value = dayI; $("dayR").style.setProperty("--p", `${dayI / Math.max(1, DATES.length - 1) * 100}%`);
@@ -202,7 +231,7 @@ function setDay(i) {
   $("status").innerHTML = `<b>${n} of 35</b> districts seen by radar in the last 12 days` + (n ? ` · <b>${fresh}</b> that day` : "");
   $("cov").innerHTML = Object.keys(D_).sort((a, b) => (seen[a] ?? 99) - (seen[b] ?? 99)).map(k => `<i class="${seen[k] === 0 ? "f" : seen[k] != null ? "o" : ""}" title="${D_[k].name}${seen[k] == null ? ": no pass" : seen[k] === 0 ? ": seen that day" : `: pass ${seen[k]} d old`}"></i>`).join("");
   for (const u of [DATES[dayI + 1], DATES[dayI + 2]]) if (u && !FL.has(floodUrl(u))) { const im = new Image(); im.src = floodUrl(u); FL.set(floodUrl(u), im); }
-  detailRefresh();
+  detailRefresh(); gaugeRefresh();
 }
 $("dayR").max = DATES.length - 1; $("dayR").oninput = e => { stopPlay(); setDay(+e.target.value); };
 $("ticks").innerHTML = DATES.map((d, i) => d.endsWith("-01") ? `<i style="left:${i / (DATES.length - 1) * 100}%" title="${nice(d)}"></i>` : "").join("");
@@ -235,7 +264,8 @@ function legend() {
   $("legend").innerHTML = ($("tFlood").checked ? `<div class="sub" style="margin:0 0 6px">Flood depth (radar + FwDET, MODEL)</div><div class="ramp">${DB.map(([, c]) => `<i style="background:${c}"></i>`).join("")}</div>
     <div class="rampl">${["0", "0.5", "1", "2", "3", "m"].map((t, i) => `<span style="left:${i * 20}%">${t}</span>`).join("")}</div><div class="chips one">${chip("rgba(70,110,150,.75)", "River / permanent water")}</div>` : "") +
     (base === "lc" ? `<div class="sub">Land cover · ESA WorldCover 2021</div><div class="chips">${WC.map(([c, t]) => chip(c, t)).join("")}</div>
-    <div class="sub">Bajali, Baksa, Biswanath, Nalbari: our crop model</div><div class="chips">${MC.map(([c, t]) => chip(c, t)).join("")}</div>` : "");
+    <div class="sub">Bajali, Baksa, Biswanath, Nalbari: our crop model</div><div class="chips">${MC.map(([c, t]) => chip(c, t)).join("")}</div>` : "") +
+    (G && $("tGauge").checked ? `<div class="sub">CWC river gauges, day's highest level</div><div class="chips">${[["lo", "Below warning"], ["wn", "At / above warning"], ["dg", "At / above danger"], ["hf", "Above highest flood"], ["na", "No reading that day"], ["nt", "No CWC thresholds"]].map(([c, t]) => `<div><span class="gk ${c}"></span>${t}</div>`).join("")}</div>` : "");
 }
 legend();
 
@@ -360,6 +390,70 @@ function detailRefresh() { if (leaving) return; clearTimeout(dT); dT = setTimeou
   want.forEach(s => detailFor(s));
   map.setPaintProperty("flood", "raster-opacity", on ? 0 : .9); }, playT ? 50 : 250); }
 map.on("moveend", detailRefresh);
+
+// ---- CWC river gauges (public CWC FFS only). HTML markers, so they sit on the terrain in 3D too.
+try { G = await getJ("data/gauges.json"); } catch (e) { G = null; }
+const gq0 = new URLSearchParams(location.search); if (gq0.get("gauges") === "0") $("tGauge").checked = false;
+const gm = [], gTip = $("tip"), f2 = v => v.toFixed(2);
+function gState(s, v) {   // class of one gauge for a day-max level v
+  if (v == null) return "na";
+  const w = s.warning, d = s.danger;
+  if (w == null && d == null && s.hfl == null) return "nt";
+  if (s.hfl != null && v > s.hfl) return "hf";
+  if (d != null && v >= d) return "dg";
+  if (w != null && v >= w) return "wn";
+  return w == null && d == null ? "nt" : "lo";
+}
+function gRel(s, v) { const r = s.danger != null ? ["danger", s.danger] : s.warning != null ? ["warning", s.warning] : null;
+  if (!r) return "no CWC thresholds"; const x = v - r[1]; return `${f2(Math.abs(x))} m ${x >= 0 ? "above" : "below"} ${r[0]}`; }
+function gaugeRefresh() {
+  if (!G) return; const on = $("tGauge").checked; let rd = 0, dg = 0, wn = 0; const Z = { na: 1, nt: 1, lo: 2, wn: 3, dg: 4, hf: 5 };
+  G.stations.forEach((s, k) => { const m = gm[k], v = s.dmax[dayI], c = gState(s, v); m.el.classList.remove("na", "nt", "lo", "wn", "dg", "hf"); m.el.classList.add(c);   /* classList, not className: keeps MapLibre's maplibregl-marker classes */ m.el.style.zIndex = Z[c]; m.el.style.display = on ? "" : "none"; m.v = v;
+    if (v != null) { rd++; if (s.danger != null && v >= s.danger) dg++; if ((s.warning != null && v >= s.warning) || (s.danger != null && v >= s.danger)) wn++; } });
+  $("gstat").style.display = on ? "" : "none";
+  $("gstat").innerHTML = rd ? `<b>${dg} of ${rd}</b> gauges at or above danger · <b>${wn}</b> at or above warning` : "No gauge readings that day";
+  if (gOpen != null) gpDraw();
+}
+let gOpen = null;
+if (G) {
+  G.stations.forEach((s, k) => { const el = document.createElement("div"); el.className = "gm na";
+    const m = { el, v: null, mk: new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([s.lon, s.lat]).addTo(map) }; gm.push(m);
+    const tipAt = e => { gTip.innerHTML = `<b>${s.name}</b> · ` + (m.v == null ? "no reading that day" : `${f2(m.v)} m · ${gRel(s, m.v)}`);
+      gTip.style.display = "block"; gTip.style.left = Math.min(innerWidth - 230, e.clientX + 14) + "px"; gTip.style.top = e.clientY + 12 + "px"; };
+    el.addEventListener("mouseenter", tipAt); el.addEventListener("mousemove", tipAt); el.addEventListener("mouseleave", () => gTip.style.display = "none");
+    el.addEventListener("click", e => { e.stopPropagation(); gTip.style.display = "none"; gOpen = k; gpDraw(); $("gp").style.display = "block"; }); });
+  $("tGauge").onchange = () => { gaugeRefresh(); legend(); const q = new URLSearchParams(location.search); $("tGauge").checked ? q.delete("gauges") : q.set("gauges", "0"); history.replaceState(null, "", "?" + q);
+    if (!$("tGauge").checked) { $("gp").style.display = "none"; gOpen = null; } };
+  $("gpX").onclick = () => { $("gp").style.display = "none"; gOpen = null; };
+  legend();
+} else { $("tGauge").closest("label").style.display = "none"; }
+// hydrograph: pure SVG. x = 3-hourly steps from 25 Apr; null = gap; brass cursor = shown day; click sets the nearest radar day
+const GW = 318, GH = 150, GL = 36, GR = 8, GT = 8, GB = 20, G0 = () => Date.parse(G.t0 + "Z");
+const gx = i => GL + i / (G.n - 1) * (GW - GL - GR);
+function gpDraw() {
+  const s = G.stations[gOpen], vals = s.lv.filter(v => v != null), v = gm[gOpen].v, sv = $("gpC");
+  $("gpT").textContent = s.name + (s.river ? " · " + s.river : "");
+  $("gpS").innerHTML = `${nice(DATES[dayI])} · ` + (v == null ? "no reading that day" : `<b>${f2(v)} m</b> day high · ${gRel(s, v)}`);
+  if (!vals.length) { sv.innerHTML = ""; return; }
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(hi - lo, 1);
+  const LN = [["Warning", s.warning, "#c9a76c", "5 3"], ["Danger", s.danger, "#c7785a", "5 3"], ["HFL", s.hfl, "#d9453a", "1 3"]].filter(([, x]) => x != null && x >= lo - .35 * span && x <= hi + .35 * span);
+  const a = Math.min(lo, ...LN.map(l => l[1])), b = Math.max(hi, ...LN.map(l => l[1])), pd = .06 * (b - a || 1), y0 = a - pd, y1 = b + pd, y = x => GT + (1 - (x - y0) / (y1 - y0)) * (GH - GT - GB);
+  let o = `<line x1="${GL}" x2="${GW - GR}" y1="${GH - GB}" y2="${GH - GB}" stroke="rgba(237,234,228,.25)"/>`;
+  o += `<text x="${GL - 4}" y="${y(b) + 3}" text-anchor="end">${b.toFixed(1)}</text><text x="${GL - 4}" y="${y(a) + 3}" text-anchor="end">${a.toFixed(1)}</text>`;
+  const gt0 = G0(); for (let m = new Date(gt0 + 864e5 * 6); m.getTime() < gt0 + G.n * 3 * 36e5; m.setUTCMonth(m.getUTCMonth() + 1)) { const t = Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), 1); if (t < gt0) continue;
+    const i = (t - gt0) / (3 * 36e5), xx = gx(i); o += `<line x1="${xx}" x2="${xx}" y1="${GH - GB}" y2="${GH - GB + 3}" stroke="rgba(237,234,228,.4)"/><text x="${xx + 3}" y="${GH - 7}">${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[new Date(t).getUTCMonth()]}</text>`; }
+  for (const [nm, x, c, da] of LN) { const yy = y(x); o += `<line x1="${GL}" x2="${GW - GR}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="1" stroke-dasharray="${da}"/><text x="${GW - GR}" y="${yy < GT + 9 ? yy + 9 : yy - 3}" text-anchor="end" style="fill:${c}">${nm} ${x.toFixed(2)}</text>`; }
+  let d = "", run = 0, lastX = 0, lastY = 0;
+  s.lv.forEach((x, i) => { if (x == null) { if (run === 1) o += `<rect x="${lastX - .8}" y="${lastY - .8}" width="1.6" height="1.6" fill="#ede9e4"/>`; run = 0; return; }
+    const px = gx(i).toFixed(1), py = y(x).toFixed(1); d += (run ? "L" : "M") + px + " " + py; run++; lastX = +px; lastY = +py; });
+  if (run === 1) o += `<rect x="${lastX - .8}" y="${lastY - .8}" width="1.6" height="1.6" fill="#ede9e4"/>`;
+  o += `<path d="${d}" fill="none" stroke="#ede9e4" stroke-width="1.1" stroke-linejoin="round"/>`;
+  const cx = gx(Math.max(0, Math.min(G.n - 1, (Date.parse(DATES[dayI]) - gt0) / (3 * 36e5) + 4)));
+  o += `<line x1="${cx}" x2="${cx}" y1="${GT}" y2="${GH - GB}" stroke="#c9a76c" stroke-width="1.2"/>`;
+  sv.innerHTML = o;
+}
+$("gpC").addEventListener("click", e => { if (gOpen == null) return; const r = $("gpC").getBoundingClientRect(), px = (e.clientX - r.left) / r.width * GW, i = (px - GL) / (GW - GL - GR) * (G.n - 1), t = G0() + i * 3 * 36e5;
+  let bi = 0; DATES.forEach((d, j) => { if (Math.abs(Date.parse(d) + 432e5 - t) < Math.abs(Date.parse(DATES[bi]) + 432e5 - t)) bi = j; }); stopPlay(); setDay(bi); });
 
 // URL: ?day=YYYY-MM-DD&base=lc&view=3d&ll=lat,lon&z=<MapLibre zoom>|vs=<metres top to bottom, from the twin>&via=3d
 const qs = new URLSearchParams(location.search); if (qs.get("base") === "lc") document.querySelector('#base button[data-v=lc]').click();
